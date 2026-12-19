@@ -1,5 +1,6 @@
 const EnhancementManager = {
   mergeObjectSkinData: false,
+  clearOutputDirectory: false,
   resolveStrings: false,
   forceResolveStrings: false,
   smartImport: false,

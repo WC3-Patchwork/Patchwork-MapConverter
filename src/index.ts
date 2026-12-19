@@ -26,6 +26,7 @@ program
   .addOption(new Option('--imp, --imports-folder-name <importsFolderName>', 'map project imports folder name for smart-imports').default(EnhancementManager.importFolder))
   .addOption(new Option('--td, --trigger-data <triggerData>', 'TriggerData.txt file location for reading triggers file.').default(path.join('./', EnhancementManager.triggerDataPath)))
   .addOption(new Option('--ignore <blacklist>', 'Specify a blacklist location for which files to ignore').default(path.join('./', EnhancementManager.ignoreFilelist)))
+  .option('--cod, --clear-output-directory', 'Deletes all files that were untouched by this translation process')
   .addOption(new Option('--mde, --map-data-extension <extension>', 'File extension given/read (depending on operation) for map data files (w3u, w3d, etc..)').default(EnhancementManager.mapDataExtension))
   .option('-p, --prettify', 'Output textual format should be prettified if format converter supports it.')
   .option('--ct, --compose-triggers', 'unpack/compile triggers into/from binary/fs+json representation, following options apply only if this is enabled:')
@@ -47,6 +48,7 @@ program
     if (options.debug === true) LoggerFactory.setLogLevel(LOG_DEBUG)
     if (options.smartImports === true) EnhancementManager.smartImport = true
     if (options.composeTriggers === true) EnhancementManager.composeTriggers = true
+    if (options.clearOutputDirectory === true) EnhancementManager.clearOutputDirectory = true
 
     if (/\\|\//.test(options.importsFolderName as string)) {
       throw new Error(`Invalid importsFolderName '${options.importsFolderName as string}' must not be a path!`)
