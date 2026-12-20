@@ -391,26 +391,28 @@ const TerrainChunkifier = {
           waterRow[index] = (terrain.water[i] as boolean[])[j] as boolean
           boundaryRow[index] = (terrain.boundary[i] as integer[])[j] as integer
 
-          for (let k = 0; k < 4; k++) {
-            shadowRow1[4 * index + k] = ((shadowMap[4 * i] as boolean[])[4 * j + k]) as boolean
-            shadowRow2[4 * index + k] = ((shadowMap[4 * i + 1] as boolean[])[4 * j + k]) as boolean
-            shadowRow3[4 * index + k] = ((shadowMap[4 * i + 2] as boolean[])[4 * j + k]) as boolean
-            shadowRow4[4 * index + k] = ((shadowMap[4 * i + 3] as boolean[])[4 * j + k]) as boolean
-          }
+          if (j < endX && i < endY) {
+            for (let k = 0; k < 4; k++) {
+              shadowRow1[4 * index + k] = ((shadowMap[4 * i] as boolean[])[4 * j + k]) as boolean
+              shadowRow2[4 * index + k] = ((shadowMap[4 * i + 1] as boolean[])[4 * j + k]) as boolean
+              shadowRow3[4 * index + k] = ((shadowMap[4 * i + 2] as boolean[])[4 * j + k]) as boolean
+              shadowRow4[4 * index + k] = ((shadowMap[4 * i + 3] as boolean[])[4 * j + k]) as boolean
+            }
 
-          for (let k = 0; k < 2; k++) {
-            walkability1[2 * index + k] = ((pathingMap.walkable[2 * i]) as boolean[])[2 * j + k] as boolean
-            walkability2[2 * index + k] = ((pathingMap.walkable[2 * i + 1]) as boolean[])[2 * j + k] as boolean
-            flyability1[2 * index + k] = ((pathingMap.flyable[2 * i]) as boolean[])[2 * j + k] as boolean
-            flyability2[2 * index + k] = ((pathingMap.flyable[2 * i + 1]) as boolean[])[2 * j + k] as boolean
-            buildability1[2 * index + k] = ((pathingMap.buildable[2 * i]) as boolean[])[2 * j + k] as boolean
-            buildability2[2 * index + k] = ((pathingMap.buildable[2 * i + 1]) as boolean[])[2 * j + k] as boolean
-            blight1[2 * index + k] = ((pathingMap.blight[2 * i]) as boolean[])[2 * j + k] as boolean
-            blight2[2 * index + k] = ((pathingMap.blight[2 * i + 1]) as boolean[])[2 * j + k] as boolean
-            floatability1[2 * index + k] = ((pathingMap.floatable[2 * i]) as boolean[])[2 * j + k] as boolean
-            floatability2[2 * index + k] = ((pathingMap.floatable[2 * i + 1]) as boolean[])[2 * j + k] as boolean
-            amphibious1[2 * index + k] = ((pathingMap.amphibious[2 * i]) as boolean[])[2 * j + k] as boolean
-            amphibious2[2 * index + k] = ((pathingMap.amphibious[2 * i + 1]) as boolean[])[2 * j + k] as boolean
+            for (let k = 0; k < 2; k++) {
+              walkability1[2 * index + k] = ((pathingMap.walkable[2 * i]) as boolean[])[2 * j + k] as boolean
+              walkability2[2 * index + k] = ((pathingMap.walkable[2 * i + 1]) as boolean[])[2 * j + k] as boolean
+              flyability1[2 * index + k] = ((pathingMap.flyable[2 * i]) as boolean[])[2 * j + k] as boolean
+              flyability2[2 * index + k] = ((pathingMap.flyable[2 * i + 1]) as boolean[])[2 * j + k] as boolean
+              buildability1[2 * index + k] = ((pathingMap.buildable[2 * i]) as boolean[])[2 * j + k] as boolean
+              buildability2[2 * index + k] = ((pathingMap.buildable[2 * i + 1]) as boolean[])[2 * j + k] as boolean
+              blight1[2 * index + k] = ((pathingMap.blight[2 * i]) as boolean[])[2 * j + k] as boolean
+              blight2[2 * index + k] = ((pathingMap.blight[2 * i + 1]) as boolean[])[2 * j + k] as boolean
+              floatability1[2 * index + k] = ((pathingMap.floatable[2 * i]) as boolean[])[2 * j + k] as boolean
+              floatability2[2 * index + k] = ((pathingMap.floatable[2 * i + 1]) as boolean[])[2 * j + k] as boolean
+              amphibious1[2 * index + k] = ((pathingMap.amphibious[2 * i]) as boolean[])[2 * j + k] as boolean
+              amphibious2[2 * index + k] = ((pathingMap.amphibious[2 * i + 1]) as boolean[])[2 * j + k] as boolean
+            }
           }
         }
 
