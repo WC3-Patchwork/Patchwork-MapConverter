@@ -1,6 +1,6 @@
 import { type integer } from '../../wc3maptranslator/CommonInterfaces'
 import { type Region, type Camera, type Unit, type Doodad, type MapSize, SpecialDoodad, Tileset } from '../../wc3maptranslator/data'
-import { type SingleDigitString, type PaddedDoubleDigitString, type BinaryDigitString, type CSVString } from '../ArrayStringifier'
+import { type SingleDigitString, type PaddedDoubleDigitString, type BinaryDigitString, type CSVString, GeometricString } from '../ArrayStringifier'
 
 interface TerrainData {
   tileset: Tileset
@@ -33,6 +33,15 @@ interface TerrainChunk extends TerrainChunkObjects {
   blight: BinaryDigitString[]
   water: BinaryDigitString[]
   boundary: SingleDigitString[]
+  shadow: GeometricString[]
+  pathing: {
+    walkable: GeometricString[]
+    flyable: GeometricString[]
+    buildable: GeometricString[]
+    blight: GeometricString[]
+    floatable: GeometricString[]
+    amphibious: GeometricString[]
+  }
 }
 
 export type { TerrainData, TerrainChunkObjects, TerrainChunk }

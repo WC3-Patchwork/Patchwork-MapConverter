@@ -25,6 +25,13 @@ import { FormatConverter } from './formats/FormatConverter'
 import { WTStringResolver } from '../enhancements/WTStringResolver'
 import { FileTracker } from '../enhancements/FileTracker'
 import { DeleteFilesAndFolders } from '../util/PathRemover'
+import { translators as extraTranslators } from '../translator'
+import { ShadowMap } from '../translator/data/map/ShadowMap'
+import { PathingMap } from '../translator/data/map/PathingMap'
+
+const MenuMapPreviewTranslator = extraTranslators.MenuMapPreviewTranslator;
+const PathingMapTranslator = extraTranslators.PathingMapTranslator;
+const ShadowMapTranslator = extraTranslators.ShadowMapTranslator;
 
 const log = LoggerFactory.createLogger('War2Json')
 
@@ -47,6 +54,8 @@ const recordedProfile: TargetProfile = {
   wctFormatVersion: 0,
   wctFormatSubversion: 0,
   w3iFormatVersion: 0,
+  mmpFormatVersion: 0,
+  wpmFormatVersion: 0,
   w3lFormatVersion: undefined,
   w3grpFormatVersion: undefined
 }
@@ -111,6 +120,14 @@ export const War2TextService = {
     let foundTerrain = false
     const [terrainFilePromise, terrainFileResolve, terrainFileReject] = PromiseSupplier<Terrain>()
 
+    let foundShadowMap = false
+    const [shadowMapPromise, shadowMapResolve, shadowMapReject] = PromiseSupplier<ShadowMap>()
+    shadowMapPromise.catch((reason) => log.error(`Failed parsing shadow map: ${reason}`))
+
+    let foundPathingMap = false
+    const [pathingMapPromise, pathingMapResolve, pathingMapReject] = PromiseSupplier<PathingMap>()
+    pathingMapPromise.catch((reason) => log.error(`Failed parsing pathing map: ${reason}`))
+
     let foundUnits = false
     const [unitsFilePromise, unitsFileResolve, unitsFileReject] = PromiseSupplier<Unit[]>()
 
@@ -160,6 +177,40 @@ export const War2TextService = {
         } else {
           promises.push(processFile(file.path, outputFile + EnhancementManager.mapDataExtension, handler))
         }
+      } else if (filename.endsWith('.shd')) {
+        foundShadowMap = true
+        const handler = async (buffer: Buffer) => {
+          const terrain = await terrainFilePromise;
+          const shadowMap = ShadowMapTranslator.warToJson(buffer, terrain.map.sizeX, terrain.map.sizeY)
+          shadowMapResolve(shadowMap)
+          return shadowMap
+        }
+
+        if (EnhancementManager.chunkifyMapData) {
+          promises.push(parseFile(file.path, handler))
+        } else {
+          promises.push(processFile(file.path, outputFile + EnhancementManager.mapDataExtension, handler))
+        }
+      } else if (filename.endsWith('.wpm')) {
+        foundPathingMap = true
+        const handler = async (buffer: Buffer) => {
+          const [pathingMap, formatVersion] = PathingMapTranslator.warToJson(buffer)
+          recordedProfile.wpmFormatVersion = formatVersion
+          pathingMapResolve(pathingMap)
+          return pathingMap
+        }
+
+        if (EnhancementManager.chunkifyMapData) {
+          promises.push(parseFile(file.path, handler))
+        } else {
+          promises.push(processFile(file.path, outputFile + EnhancementManager.mapDataExtension, handler))
+        }
+      } else if (filename.endsWith('.mmp')) {
+        promises.push(processFile(file.path, outputFile + EnhancementManager.mapDataExtension, async (buffer: Buffer) => {
+          const [previewMapIcons, formatVersion] = MenuMapPreviewTranslator.warToJson(buffer)
+          recordedProfile.mmpFormatVersion = formatVersion
+          return previewMapIcons;
+        }))
       } else if (filename.endsWith('Units.doo')) {
         foundUnits = true
         const handler = async (buffer: Buffer) => {
@@ -373,15 +424,17 @@ export const War2TextService = {
 
     if (EnhancementManager.chunkifyMapData) {
       const [promise, resolve, reject] = PromiseSupplier<void>()
-      Promise.allSettled([terrainFilePromise, unitsFilePromise, doodadsFilePromise, regionsFilePromise, camerasFilePromise]).then(async ([terrain, units, doodads, regions, cameras]) => {
+      Promise.allSettled([terrainFilePromise, shadowMapPromise, pathingMapPromise, unitsFilePromise, doodadsFilePromise, regionsFilePromise, camerasFilePromise]).then(async ([terrain, shadow, pathing, units, doodads, regions, cameras]) => {
         if (terrain.status === 'rejected') {
           return reject('Cannot chunkify if terrain is missing.')
         }
         const unitsVal = units.status === 'fulfilled' ? units.value : []
+        const shadowVal = shadow.status === 'fulfilled' ? shadow.value : []
+        const pathingVal = (pathing.status === 'fulfilled' ? pathing.value : []) as PathingMap
         const doodadsVal = doodads.status === 'fulfilled' ? doodads.value : ({ doodads: [], specialDoodads: [] } as DoodadsTranslatorOutput)
         const regionsVal = regions.status === 'fulfilled' ? regions.value : []
         const camerasVal = cameras.status === 'fulfilled' ? cameras.value : []
-        await TerrainChunkifier.chunkifyTerrain(outputPath, terrain.value, doodadsVal.doodads, doodadsVal.specialDoodads ?? [], unitsVal, regionsVal, camerasVal, EnhancementManager.chunkSize).then(resolve, reject)
+        await TerrainChunkifier.chunkifyTerrain(outputPath, terrain.value, shadowVal, pathingVal, doodadsVal.doodads, doodadsVal.specialDoodads ?? [], unitsVal, regionsVal, camerasVal, EnhancementManager.chunkSize).then(resolve, reject)
       })
       promises.push(promise)
     }
@@ -400,6 +453,14 @@ export const War2TextService = {
 
     if (!foundTerrain) {
       terrainFileReject('Terrain file not found.')
+    }
+
+    if (!foundShadowMap) {
+      shadowMapReject('Terrain shadow map file not found.')
+    }
+
+    if (!foundPathingMap) {
+      pathingMapReject('Terrain pathing map file not found.')
     }
 
     if (!foundUnits) {
