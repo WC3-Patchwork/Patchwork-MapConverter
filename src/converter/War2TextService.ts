@@ -236,8 +236,8 @@ export const War2TextService = {
       } else if (filename.endsWith('.w3h')) {
         promises.push(processFile(file.path, outputFile + EnhancementManager.mapDataExtension, objectHandlerFactory(ObjectType.Buffs)))
       } else if (filename.endsWith('.wts')) {
+        foundStrings = true
         if (EnhancementManager.resolveStrings || EnhancementManager.forceResolveStrings) {
-          foundStrings = true
           promises.push(parseFile(file.path, async (buffer: Buffer) => {
             const strings = StringsTranslator.warToJson(buffer)
             WTStringResolver.addStringSource(outputFile + EnhancementManager.mapDataExtension, strings)
