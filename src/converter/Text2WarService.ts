@@ -1,7 +1,7 @@
 import path from 'path'
 import { LoggerFactory } from '../logging/LoggerFactory'
 import directoryTree, { type DirectoryTree } from 'directory-tree'
-import { copyFileWithDirCreation } from './FileCopier'
+import { copyFileWithDirCreation } from '../util/FileCopier'
 import { readFile } from 'fs/promises'
 import EnhancementManager from '../enhancements/EnhancementManager'
 import ImportComposer from '../enhancements/ImportComposer'
@@ -26,6 +26,8 @@ import PromiseSupplier from '../util/PromiseSupplier'
 import { FormatConverter } from './formats/FormatConverter'
 import { integer } from '../wc3maptranslator/CommonInterfaces'
 import { ObjectDataMerger } from '../enhancements'
+import { FileTracker } from '../enhancements/FileTracker'
+import { DeleteFilesAndFolders } from '../util/PathRemover'
 const log = LoggerFactory.createLogger('Json2War')
 
 async function parseFileNoAsyncContext<T>(input: string): Promise<T> {
@@ -153,6 +155,10 @@ export const Text2WarService = {
     const promises: Promise<unknown>[] = []
     const objectDataPromises: Promise<unknown>[] = []
     let importDirectoryTree: DirectoryTree<Record<string, unknown>> | null = null
+
+    if (EnhancementManager.clearOutputDirectory) {
+      FileTracker.registerOutputFiles(outputPath)
+    }
 
     for (const [, file] of TreeIterator<DirectoryTree>(directoryTree(inputPath, { attributes: ['type', 'extension'] }), (parent: directoryTree.DirectoryTree<Record<string, string>>) => {
       if (FileBlacklist.isDirectoryTreeBlacklisted(parent)) return
@@ -294,9 +300,9 @@ export const Text2WarService = {
     }
 
     const finalObjectDataPromise = Promise.all(objectDataPromises).then(() => {
-      if (EnhancementManager.mergeObjectSkinData){
+      if (EnhancementManager.mergeObjectSkinData) {
         log.debug('Object data merge requested')
-        for (const exportData of ObjectDataMerger.exportData()){
+        for (const exportData of ObjectDataMerger.exportData()) {
           promises.push(exportObjectDataFile(exportData.data, exportData.type, exportData.expectedOutput, profile))
         }
       }
@@ -325,5 +331,9 @@ export const Text2WarService = {
 
     await finalObjectDataPromise
     await Promise.all(promises)
+
+    if (EnhancementManager.clearOutputDirectory){
+      await DeleteFilesAndFolders(FileTracker.getUnreferencedFiles(), FileTracker.getUnreferencedFolders())
+    }
   }
 }
