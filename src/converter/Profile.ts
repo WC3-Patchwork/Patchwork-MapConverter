@@ -11,6 +11,8 @@ interface TargetProfile {
   w3iFormatVersion: integer
   objectFormatVersion: integer
   w3eFormatVersion: integer
+  wpmFormatVersion: integer
+  mmpFormatVersion: integer
   unitsDooFormatVersion: integer
   unitsDooFormatSubversion: integer
   dooFormatVersion: integer

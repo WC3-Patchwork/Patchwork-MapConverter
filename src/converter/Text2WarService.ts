@@ -28,7 +28,15 @@ import { integer } from '../wc3maptranslator/CommonInterfaces'
 import { ObjectDataMerger } from '../enhancements'
 import { FileTracker } from '../enhancements/FileTracker'
 import { DeleteFilesAndFolders } from '../util/PathRemover'
+import { translators as extraTranslators } from '../translator'
+import { ShadowMap } from '@/translator/data/map/ShadowMap'
+import { PathingMap } from '@/translator/data/map/PathingMap'
+import { MenuMapPreviewIcon } from '@/translator/data/map/MenuMapPreview'
+
 const log = LoggerFactory.createLogger('Json2War')
+const MenuMapPreviewTranslator = extraTranslators.MenuMapPreviewTranslator;
+const ShadowMapTranslator = extraTranslators.ShadowMapTranslator;
+const PathingMapTranslator = extraTranslators.PathingMapTranslator
 
 async function parseFileNoAsyncContext<T>(input: string): Promise<T> {
   log.info('Parsing', input)
@@ -43,11 +51,11 @@ async function parseFile<T>(input: string): Promise<T> {
   })
 }
 
-async function processDataNoAsyncContext<T>(data: T, output: string, translator: ((json: T) => Buffer)): Promise<void> {
-  return WriteAndCreatePath(output, translator(data), { encoding: 'utf8' })
+async function processDataNoAsyncContext<T>(data: T, output: string, translator: ((json: T) => Promise<Buffer>)): Promise<void> {
+  return WriteAndCreatePath(output, await translator(data), { encoding: 'utf8' })
 }
 
-async function processData<T>(data: T, output: string, translator: ((json: T) => Buffer)): Promise<void> {
+async function processData<T>(data: T, output: string, translator: ((json: T) => Promise<Buffer>)): Promise<void> {
   return AsyncTaskContextWrapper(async () => {
     log.info('Writing file', output)
     await processDataNoAsyncContext(data, output, translator)
@@ -55,7 +63,7 @@ async function processData<T>(data: T, output: string, translator: ((json: T) =>
   })
 }
 
-async function processFile<T>(input: string, output: string, translator: ((json: T) => Buffer)): Promise<void> {
+async function processFile<T>(input: string, output: string, translator: ((json: T) => Promise<Buffer>)): Promise<void> {
   await AsyncTaskContextWrapper(async () => {
     log.info('Processing', input)
     const json = await parseFileNoAsyncContext<T>(input)
@@ -69,7 +77,7 @@ async function processObjectDataFile(input: string, output: string, objectType: 
     const objectData = await parseFile<ObjectModificationTable>(input)
     ObjectDataMerger.appendData(objectData, objectType, input, output)
   } else {
-    return processFile<ObjectModificationTable>(input, output, objects => ObjectsTranslator.jsonToWar(objects, objectType, objectFormatVersion))
+    return processFile<ObjectModificationTable>(input, output, async objects => ObjectsTranslator.jsonToWar(objects, objectType, objectFormatVersion))
   }
 }
 
@@ -159,6 +167,8 @@ export const Text2WarService = {
     if (EnhancementManager.clearOutputDirectory) {
       FileTracker.registerOutputFiles(outputPath)
     }
+    let foundTerrain = false;
+    const [terrainPromise, terrainResolve, terrainReject] = PromiseSupplier<Terrain>()
 
     for (const [, file] of TreeIterator<DirectoryTree>(directoryTree(inputPath, { attributes: ['type', 'extension'] }), (parent: directoryTree.DirectoryTree<Record<string, string>>) => {
       if (FileBlacklist.isDirectoryTreeBlacklisted(parent)) return
@@ -178,19 +188,27 @@ export const Text2WarService = {
 
       if (EnhancementManager.chunkifyMapData && parent.path.endsWith(EnhancementManager.chunkifiedTerrainFolder)) {
         log.debug('ChunkifyMapData requested')
+        foundTerrain = true
+
         promises.push((async (): Promise<void> => {
-          const [terrain, doodads, specialDoodads, units, regions, cameras] = await TerrainChunkifier.composeTerrain(parent)
+          const [terrain, shadowMap, pathingMap, doodads, specialDoodads, units, regions, cameras] = await TerrainChunkifier.composeTerrain(parent)
           const mapDataPromises: Promise<unknown>[] = []
+
+          terrainResolve(terrain)
           mapDataPromises.push(processData(terrain, path.join(outputPath, 'war3map.w3e'),
-            terrain => TerrainTranslator.jsonToWar(terrain, profile.w3eFormatVersion)))
+            async terrain => TerrainTranslator.jsonToWar(terrain, profile.w3eFormatVersion)))
+          mapDataPromises.push(processData(shadowMap, path.join(outputPath, 'war3map.shd'),
+            async shadowMap => ShadowMapTranslator.jsonToWar(shadowMap, terrain.map.sizeX, terrain.map.sizeY)))
+          mapDataPromises.push(processData(pathingMap, path.join(outputPath, 'war3map.wpm'),
+            async pathingMap => PathingMapTranslator.jsonToWar(pathingMap, profile.wpmFormatVersion)))
           mapDataPromises.push(processData({ doodads, specialDoodads }, path.join(outputPath, 'war3map.doo'),
-            ({ doodads, specialDoodads }) => DoodadsTranslator.jsonToWar({ doodads, specialDoodads }, profile.dooFormatVersion, profile.dooFormatSubversion, profile.specialDooFormatVersion, profile.editorVersion)))
+            async ({ doodads, specialDoodads }) => DoodadsTranslator.jsonToWar({ doodads, specialDoodads }, profile.dooFormatVersion, profile.dooFormatSubversion, profile.specialDooFormatVersion, profile.editorVersion)))
           mapDataPromises.push(processData(units, path.join(outputPath, 'war3mapUnits.doo'),
-            units => UnitsTranslator.jsonToWar(units, profile.unitsDooFormatVersion, profile.unitsDooFormatSubversion, profile.editorVersion)))
+            async units => UnitsTranslator.jsonToWar(units, profile.unitsDooFormatVersion, profile.unitsDooFormatSubversion, profile.editorVersion)))
           mapDataPromises.push(processData(regions, path.join(outputPath, 'war3map.w3r'),
-            regions => RegionsTranslator.jsonToWar(regions, profile.w3rFormatVersion)))
+            async regions => RegionsTranslator.jsonToWar(regions, profile.w3rFormatVersion)))
           mapDataPromises.push(processData(cameras, path.join(outputPath, 'war3map.w3c'),
-            cameras => CamerasTranslator.jsonToWar(cameras, profile.w3cFormatVersion, profile.editorVersion)))
+            async cameras => CamerasTranslator.jsonToWar(cameras, profile.w3cFormatVersion, profile.editorVersion)))
           await Promise.all(mapDataPromises)
         })())
         return // skip map chunks
@@ -208,16 +226,36 @@ export const Text2WarService = {
         if (EnhancementManager.chunkifyMapData) {
           log.warn(`Detected war3map.w3e${EnhancementManager.mapDataExtension} but Chunkify Map Data option is requested, will ignore this file.`)
         } else {
+          foundTerrain = true
           promises.push(processFile<Terrain>(file.path, translatedOutputFile,
-            terrain => TerrainTranslator.jsonToWar(terrain, profile.w3eFormatVersion))
+            async (terrain) => {
+              terrainResolve(terrain)
+              return TerrainTranslator.jsonToWar(terrain, profile.w3eFormatVersion)
+            })
           )
+        }
+      } else if (filename.endsWith(`.shd${EnhancementManager.mapDataExtension}`)) {
+        if (EnhancementManager.chunkifyMapData) {
+          log.warn(`Detected war3map.shd${EnhancementManager.mapDataExtension} but Chunkify Map Data option is requested, will ignore this file.`)
+        } else {
+          promises.push(processFile<ShadowMap>(file.path, translatedOutputFile,
+            async shadowMap => ShadowMapTranslator.jsonToWar(shadowMap, (await terrainPromise).map.sizeX, (await terrainPromise).map.sizeY)
+          ))
+        }
+      } else if (filename.endsWith(`.wpm${EnhancementManager.mapDataExtension}`)) {
+        if (EnhancementManager.chunkifyMapData) {
+          log.warn(`Detected war3map.wpm${EnhancementManager.mapDataExtension} but Chunkify Map Data option is requested, will ignore this file.`)
+        } else {
+          promises.push(processFile<PathingMap>(file.path, translatedOutputFile,
+            async pathingMap => PathingMapTranslator.jsonToWar(pathingMap, profile.wpmFormatVersion)
+          ))
         }
       } else if (filename.endsWith(`Units.doo${EnhancementManager.mapDataExtension}`)) {
         if (EnhancementManager.chunkifyMapData) {
           log.warn(`Detected war3mapUnits.doo${EnhancementManager.mapDataExtension} but Chunkify Map Data option is requested, will ignore this file.`)
         } else {
           promises.push(processFile<Unit[]>(file.path, translatedOutputFile,
-            units => UnitsTranslator.jsonToWar(units, profile.unitsDooFormatVersion, profile.unitsDooFormatSubversion, profile.editorVersion))
+            async units => UnitsTranslator.jsonToWar(units, profile.unitsDooFormatVersion, profile.unitsDooFormatSubversion, profile.editorVersion))
           )
         }
       } else if (filename.endsWith(`.doo${EnhancementManager.mapDataExtension}`)) {
@@ -225,7 +263,7 @@ export const Text2WarService = {
           log.warn(`Detected war3map.doo${EnhancementManager.mapDataExtension} but Chunkify Map Data option is requested, will ignore this file.`)
         } else {
           promises.push(processFile<DoodadsTranslatorOutput>(file.path, translatedOutputFile,
-            doodads => DoodadsTranslator.jsonToWar(doodads, profile.dooFormatVersion, profile.dooFormatSubversion, profile.specialDooFormatVersion, profile.editorVersion)
+            async doodads => DoodadsTranslator.jsonToWar(doodads, profile.dooFormatVersion, profile.dooFormatSubversion, profile.specialDooFormatVersion, profile.editorVersion)
           ))
         }
       } else if (filename.endsWith(`.w3r${EnhancementManager.mapDataExtension}`)) {
@@ -233,7 +271,7 @@ export const Text2WarService = {
           log.warn(`Detected war3map.w3r${EnhancementManager.mapDataExtension} but Chunkify Map Data option is requested, will ignore this file.`)
         } else {
           promises.push(processFile<Region[]>(file.path, translatedOutputFile,
-            regions => RegionsTranslator.jsonToWar(regions, profile.w3rFormatVersion)
+            async regions => RegionsTranslator.jsonToWar(regions, profile.w3rFormatVersion)
           ))
         }
       } else if (filename.endsWith(`.w3c${EnhancementManager.mapDataExtension}`)) {
@@ -241,12 +279,16 @@ export const Text2WarService = {
           log.warn(`Detected war3map.w3c${EnhancementManager.mapDataExtension} but Chunkify Map Data option is requested, will ignore this file.`)
         } else {
           promises.push(processFile<Camera[]>(file.path, translatedOutputFile,
-            cameras => CamerasTranslator.jsonToWar(cameras, profile.w3cFormatVersion, profile.editorVersion)
+            async cameras => CamerasTranslator.jsonToWar(cameras, profile.w3cFormatVersion, profile.editorVersion)
           ))
         }
       } else if (filename.endsWith(`.w3s${EnhancementManager.mapDataExtension}`)) {
         promises.push(processFile<Sound[]>(file.path, translatedOutputFile,
-          sounds => SoundsTranslator.jsonToWar(sounds, profile.w3sFormatVersion)
+          async sounds => SoundsTranslator.jsonToWar(sounds, profile.w3sFormatVersion)
+        ))
+      } else if (filename.endsWith(`.mmp${EnhancementManager.mapDataExtension}`)) {
+        promises.push(processFile<MenuMapPreviewIcon[]>(file.path, translatedOutputFile,
+          async icons => MenuMapPreviewTranslator.jsonToWar(icons, profile.w3sFormatVersion)
         ))
       } else if (filename.endsWith(`.w3u${EnhancementManager.mapDataExtension}`)) {
         objectDataPromises.push(processObjectDataFile(file.path, translatedOutputFile, ObjectType.Units, profile.objectFormatVersion, EnhancementManager.mergeObjectSkinData))
@@ -264,7 +306,7 @@ export const Text2WarService = {
         objectDataPromises.push(processObjectDataFile(file.path, translatedOutputFile, ObjectType.Buffs, profile.objectFormatVersion, EnhancementManager.mergeObjectSkinData))
       } else if (filename.endsWith(`.wts${EnhancementManager.mapDataExtension}`)) {
         promises.push(processFile<Record<string, string>>(file.path, translatedOutputFile,
-          StringsTranslator.jsonToWar
+          async strings => StringsTranslator.jsonToWar(strings)
         ))
       } else if (filename == (`${EnhancementManager.triggersFilename}${EnhancementManager.mapDataExtension}`)) {
         if (EnhancementManager.composeTriggers) {
@@ -280,20 +322,20 @@ export const Text2WarService = {
         }
       } else if (filename.endsWith(`.w3i${EnhancementManager.mapDataExtension}`)) {
         promises.push(processFile<Info>(file.path, translatedOutputFile,
-          info => InfoTranslator.jsonToWar(info, profile.w3iFormatVersion)
+          async info => InfoTranslator.jsonToWar(info, profile.w3iFormatVersion)
         ))
       } else if (filename.endsWith(`.imp${EnhancementManager.mapDataExtension}`)) {
         if (EnhancementManager.smartImport) {
           log.warn(`Detected war3map.imp${EnhancementManager.mapDataExtension} but Smart Import option is requested, will ignore this file.`)
         } else {
           promises.push(processFile<Asset[]>(file.path, translatedOutputFile,
-            assets => AssetsTranslator.jsonToWar(assets, profile.impFormatVersion)
+            async assets => AssetsTranslator.jsonToWar(assets, profile.impFormatVersion)
           ))
         }
       } else if (filename.endsWith(`.w3l${EnhancementManager.mapDataExtension}`)) {
-        promises.push(processFile<MapLight>(file.path, translatedOutputFile, mapLight => MapLightTranslator.jsonToWar(mapLight, profile.w3lFormatVersion!)))
+        promises.push(processFile<MapLight>(file.path, translatedOutputFile, async mapLight => MapLightTranslator.jsonToWar(mapLight, profile.w3lFormatVersion!)))
       } else if (filename.endsWith(`.w3grp${EnhancementManager.mapDataExtension}`)) {
-        promises.push(processFile<WidgetGroups>(file.path, translatedOutputFile, widgetGroups => WidgetGroupTranslator.jsonToWar(widgetGroups, profile.w3grpFormatVersion!)))
+        promises.push(processFile<WidgetGroups>(file.path, translatedOutputFile, async widgetGroups => WidgetGroupTranslator.jsonToWar(widgetGroups, profile.w3grpFormatVersion!)))
       } else {
         promises.push(copyFileWithDirCreation(file.path, outputFile))
       }
