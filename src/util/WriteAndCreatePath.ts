@@ -5,6 +5,7 @@ import path from 'path'
 import { type Stream } from 'stream'
 import { LoggerFactory } from '../logging/LoggerFactory'
 import { AsyncTaskContextWrapper } from '../logging/AsyncTaskContextWrapper'
+import { EnhancementManager, FileTracker } from '../enhancements'
 
 const log = LoggerFactory.createLogger('WriteAndCreatePath')
 
@@ -19,6 +20,10 @@ async function WriteAndCreatePath(
     | BufferEncoding
     | null
 ): Promise<void> {
+  if (EnhancementManager.clearOutputDirectory) {
+    FileTracker.markUsedFile(output)
+    FileTracker.markUsedFolders(output)
+  }
   await AsyncTaskContextWrapper(async () => {
     try {
       await mkdir(path.dirname(output), { recursive: true })

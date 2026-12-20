@@ -2,7 +2,7 @@ import { LoggerFactory } from '../logging/LoggerFactory'
 import { readFile } from 'fs/promises'
 import directoryTree, { type DirectoryTree } from 'directory-tree'
 import path from 'path'
-import { copyFileWithDirCreation } from './FileCopier'
+import { copyFileWithDirCreation } from '../util/FileCopier'
 import EnhancementManager from '../enhancements/EnhancementManager'
 import { WriteAndCreatePath } from '../util/WriteAndCreatePath'
 import { FileBlacklist } from '../enhancements/FileBlacklist'
@@ -23,6 +23,8 @@ import { JSONConverter } from './formats/JSONConverter'
 import { AsyncTaskContextWrapper } from '../logging/AsyncTaskContextWrapper'
 import { FormatConverter } from './formats/FormatConverter'
 import { WTStringResolver } from '../enhancements/WTStringResolver'
+import { FileTracker } from '../enhancements/FileTracker'
+import { DeleteFilesAndFolders } from '../util/PathRemover'
 
 const log = LoggerFactory.createLogger('War2Json')
 
@@ -131,6 +133,10 @@ export const War2TextService = {
     const [customScriptFilePromise, customScriptFileResolve, customScriptFileReject] = PromiseSupplier<CustomScriptsTranslatorOutput>()
 
     const promises: Promise<unknown>[] = []
+
+    if (EnhancementManager.clearOutputDirectory) {
+      FileTracker.registerOutputFiles(outputPath)
+    }
 
     for (const [, file] of TreeIterator<DirectoryTree>(directoryTree(inputPath, { attributes: ['type', 'extension'] }), (parent: directoryTree.DirectoryTree<Record<string, string>>) => {
       if (!FileBlacklist.isDirectoryTreeBlacklisted(parent)) {
@@ -434,6 +440,10 @@ export const War2TextService = {
       log.info(`Writing target profile...`)
       await WriteAndCreatePath(EnhancementManager.profileOutputPath, JSONConverter.stringify(recordedProfile))
       log.info(`Profile generated at ${EnhancementManager.profileOutputPath}`)
+    }
+
+    if (EnhancementManager.clearOutputDirectory){
+      await DeleteFilesAndFolders(FileTracker.getUnreferencedFiles(), FileTracker.getUnreferencedFolders())
     }
   }
 }
