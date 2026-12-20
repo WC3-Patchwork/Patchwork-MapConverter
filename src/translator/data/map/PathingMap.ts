@@ -1,4 +1,4 @@
-import { integer } from "@/wc3maptranslator/CommonInterfaces"
+import { integer } from "../../../wc3maptranslator/CommonInterfaces"
 
 interface PathingMap {
     sizeX: integer

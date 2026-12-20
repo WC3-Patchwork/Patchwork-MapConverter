@@ -3,7 +3,7 @@ import { W3Buffer } from '../wc3maptranslator/W3Buffer'
 import { type integer } from '../wc3maptranslator/CommonInterfaces'
 import { LoggerFactory } from '../logging/LoggerFactory'
 import { MenuMapIconType, MenuMapPreviewIcon } from './data/map/MenuMapPreview'
-import { colorBytesToHex, colorHexToBytes } from '@/wc3maptranslator/Util'
+import { colorBytesToHex, colorHexToBytes } from '../wc3maptranslator/Util'
 import { MenuMapPreviewIconDefaults } from './default/MenuMapPreview'
 
 const log = LoggerFactory.createLogger('MenuMapPreviewTranslator')

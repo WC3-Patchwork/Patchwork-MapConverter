@@ -13,8 +13,8 @@ import { FileBlacklist } from './FileBlacklist'
 import PromiseSupplier from '../util/PromiseSupplier'
 import { readFile } from 'fs/promises'
 import { FormatConverter } from '../converter'
-import { ShadowMap } from '@/translator/data/map/ShadowMap'
-import { PathingMap } from '@/translator/data/map/PathingMap'
+import { ShadowMap } from '../translator/data/map/ShadowMap'
+import { PathingMap } from '../translator/data/map/PathingMap'
 
 const log = LoggerFactory.createLogger('TerrainChunkifier')
 const TILE_SIZE = 128

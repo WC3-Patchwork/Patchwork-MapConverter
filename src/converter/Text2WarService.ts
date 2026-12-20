@@ -29,9 +29,9 @@ import { ObjectDataMerger } from '../enhancements'
 import { FileTracker } from '../enhancements/FileTracker'
 import { DeleteFilesAndFolders } from '../util/PathRemover'
 import { translators as extraTranslators } from '../translator'
-import { ShadowMap } from '@/translator/data/map/ShadowMap'
-import { PathingMap } from '@/translator/data/map/PathingMap'
-import { MenuMapPreviewIcon } from '@/translator/data/map/MenuMapPreview'
+import { ShadowMap } from '../translator/data/map/ShadowMap'
+import { PathingMap } from '../translator/data/map/PathingMap'
+import { MenuMapPreviewIcon } from '../translator/data/map/MenuMapPreview'
 
 const log = LoggerFactory.createLogger('Json2War')
 const MenuMapPreviewTranslator = extraTranslators.MenuMapPreviewTranslator;

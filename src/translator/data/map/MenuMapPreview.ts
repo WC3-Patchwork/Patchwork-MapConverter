@@ -1,4 +1,4 @@
-import { color } from "@/wc3maptranslator/CommonInterfaces"
+import { color } from "../../../wc3maptranslator/CommonInterfaces"
 
 enum MenuMapIconType {
     GOLD_MINE = "GOLD_MINE", 
