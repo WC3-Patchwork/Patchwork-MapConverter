@@ -243,11 +243,11 @@ const TerrainChunkifier = {
               shadowMap[4 * i] ??= [] as boolean[]
               (shadowMap[4 * i] as boolean[])[4 * j + k] = shadowRow1[4 * x + k] as boolean
               shadowMap[4 * i + 1] ??= [] as boolean[]
-              (shadowMap[4 * i + 1] as boolean[])[4 * j + k] = shadowRow1[4 * x + k] as boolean
+              (shadowMap[4 * i + 1] as boolean[])[4 * j + k] = shadowRow2[4 * x + k] as boolean
               shadowMap[4 * i + 2] ??= [] as boolean[]
-              (shadowMap[4 * i + 2] as boolean[])[4 * j + k] = shadowRow1[4 * x + k] as boolean
+              (shadowMap[4 * i + 2] as boolean[])[4 * j + k] = shadowRow3[4 * x + k] as boolean
               shadowMap[4 * i + 3] ??= [] as boolean[]
-              (shadowMap[4 * i + 3] as boolean[])[4 * j + k] = shadowRow1[4 * x + k] as boolean
+              (shadowMap[4 * i + 3] as boolean[])[4 * j + k] = shadowRow4[4 * x + k] as boolean
             }
 
             for (let k = 0; k < 2; k++) {
