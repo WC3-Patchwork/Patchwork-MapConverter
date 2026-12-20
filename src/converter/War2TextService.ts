@@ -23,8 +23,7 @@ import { JSONConverter } from './formats/JSONConverter'
 import { AsyncTaskContextWrapper } from '../logging/AsyncTaskContextWrapper'
 import { FormatConverter } from './formats/FormatConverter'
 import { WTStringResolver } from '../enhancements/WTStringResolver'
-import { FileTracker } from '../enhancements/FileTracker'
-import { DeleteFilesAndFolders } from '../util/PathRemover'
+import { DeleteFilesAndFolders, TrackOutputFiles } from '../util/PathRemover'
 import { translators as extraTranslators } from '../translator'
 import { ShadowMap } from '../translator/data/map/ShadowMap'
 import { PathingMap } from '../translator/data/map/PathingMap'
@@ -152,7 +151,7 @@ export const War2TextService = {
     const promises: Promise<unknown>[] = []
 
     if (EnhancementManager.clearOutputDirectory) {
-      FileTracker.registerOutputFiles(outputPath)
+      TrackOutputFiles(outputPath)
     }
 
     for (const [, file] of TreeIterator<DirectoryTree>(directoryTree(inputPath, { attributes: ['type', 'extension'] }), (parent: directoryTree.DirectoryTree<Record<string, string>>) => {
@@ -504,7 +503,7 @@ export const War2TextService = {
     }
 
     if (EnhancementManager.clearOutputDirectory){
-      await DeleteFilesAndFolders(FileTracker.getUnreferencedFiles(), FileTracker.getUnreferencedFolders())
+      await DeleteFilesAndFolders()
     }
   }
 }

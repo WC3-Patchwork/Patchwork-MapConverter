@@ -25,8 +25,8 @@ export function jsonToWar(previewIcons: MenuMapPreviewIcon[], formatVersion: int
                 case MenuMapIconType.NEUTRAL_SMALL: return 4
             }
         })(icon.iconType ?? MenuMapPreviewIconDefaults.iconType))
-        output.addFloat(icon.x)
-        output.addFloat(icon.y)
+        output.addUInt(icon.x)
+        output.addUInt(icon.y)
         colorHexToBytes(icon.color ?? MenuMapPreviewIconDefaults.color).forEach((it) => {
             output.addByte(it)
         })
@@ -63,8 +63,8 @@ export function warToJson(buffer: Buffer): [MenuMapPreviewIcon[], integer] {
                     return MenuMapIconType.GOLD_MINE;
             }
         })(input.readInt())
-        const x = input.readFloat()
-        const y = input.readFloat()
+        const x = input.readUint()
+        const y = input.readUint()
         const color = colorBytesToHex(input.readByte(), input.readByte(), input.readByte(), input.readByte())
 
         result[i] = {

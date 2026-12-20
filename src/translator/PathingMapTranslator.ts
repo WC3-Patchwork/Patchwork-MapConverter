@@ -22,7 +22,7 @@ export function jsonToWar(pathingMap: PathingMap, formatVersion: integer): Buffe
         for (let j = 0; j < pathingMap.sizeX; j++) {
             value = 0;
             // 0x01 - any - always false
-            if (!(pathingMap.walkable[i] as boolean[])[j]) value |= 0x2
+            if (!(pathingMap.walkable[i] as boolean[])[j]) value |= 0x02
             if (!(pathingMap.flyable[i] as boolean[])[j]) value |= 0x04
             if (!(pathingMap.buildable[i] as boolean[])[j]) value |= 0x08
             // 0x10 - peon harvestability - always false
@@ -72,12 +72,12 @@ export function warToJson(buffer: Buffer): [PathingMap, integer] {
             value = input.readByte();
             // 0x01 - any - always false
             (walkable[i] as boolean[])[j] = !(value & 0x02);
-            (flyable[i] as boolean[])[j] = !(value & 0x02);
-            (buildable[i] as boolean[])[j] = !(value & 0x02);
+            (flyable[i] as boolean[])[j] = !(value & 0x04);
+            (buildable[i] as boolean[])[j] = !(value & 0x08);
             // 0x10 - peon harvestability - always false
-            (blight[i] as boolean[])[j] = !!(value & 0x02);
-            (floatable[i] as boolean[])[j] = !(value & 0x02);
-            (amphibious[i] as boolean[])[j] = !(value & 0x02);
+            (blight[i] as boolean[])[j] = !!(value & 0x20);
+            (floatable[i] as boolean[])[j] = !(value & 0x40);
+            (amphibious[i] as boolean[])[j] = !(value & 0x80);
         }
     }
 

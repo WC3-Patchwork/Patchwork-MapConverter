@@ -26,8 +26,7 @@ import PromiseSupplier from '../util/PromiseSupplier'
 import { FormatConverter } from './formats/FormatConverter'
 import { integer } from '../wc3maptranslator/CommonInterfaces'
 import { ObjectDataMerger } from '../enhancements'
-import { FileTracker } from '../enhancements/FileTracker'
-import { DeleteFilesAndFolders } from '../util/PathRemover'
+import { DeleteFilesAndFolders, TrackOutputFiles } from '../util/PathRemover'
 import { translators as extraTranslators } from '../translator'
 import { ShadowMap } from '../translator/data/map/ShadowMap'
 import { PathingMap } from '../translator/data/map/PathingMap'
@@ -165,7 +164,7 @@ export const Text2WarService = {
     let importDirectoryTree: DirectoryTree<Record<string, unknown>> | null = null
 
     if (EnhancementManager.clearOutputDirectory) {
-      FileTracker.registerOutputFiles(outputPath)
+      TrackOutputFiles(outputPath)
     }
     let foundTerrain = false;
     const [terrainPromise, terrainResolve, terrainReject] = PromiseSupplier<Terrain>()
@@ -288,7 +287,7 @@ export const Text2WarService = {
         ))
       } else if (filename.endsWith(`.mmp${EnhancementManager.mapDataExtension}`)) {
         promises.push(processFile<MenuMapPreviewIcon[]>(file.path, translatedOutputFile,
-          async icons => MenuMapPreviewTranslator.jsonToWar(icons, profile.w3sFormatVersion)
+          async icons => MenuMapPreviewTranslator.jsonToWar(icons, profile.mmpFormatVersion)
         ))
       } else if (filename.endsWith(`.w3u${EnhancementManager.mapDataExtension}`)) {
         objectDataPromises.push(processObjectDataFile(file.path, translatedOutputFile, ObjectType.Units, profile.objectFormatVersion, EnhancementManager.mergeObjectSkinData))
@@ -375,7 +374,7 @@ export const Text2WarService = {
     await Promise.all(promises)
 
     if (EnhancementManager.clearOutputDirectory){
-      await DeleteFilesAndFolders(FileTracker.getUnreferencedFiles(), FileTracker.getUnreferencedFolders())
+      await DeleteFilesAndFolders()
     }
   }
 }

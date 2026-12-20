@@ -6,7 +6,7 @@ import { ShadowMap } from './data/map/ShadowMap'
 export function jsonToWar(shadowMap: ShadowMap, mapSizeX: integer, mapSizeY: integer): Buffer {
     const output = new HexBuffer()
 
-    for (let i = 4 * mapSizeY; i >= 0; i--) {
+    for (let i = 4 * mapSizeY - 1; i >= 0; i--) {
         for (let j = 0; j < 4 * mapSizeX; j++) {
             output.addByte(+(((shadowMap[i]) as boolean[])[j] as boolean))
         }

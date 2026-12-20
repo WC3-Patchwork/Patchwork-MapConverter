@@ -1,4 +1,4 @@
-import { color } from "../../../wc3maptranslator/CommonInterfaces"
+import { color, integer } from "../../../wc3maptranslator/CommonInterfaces"
 
 enum MenuMapIconType {
     GOLD_MINE = "GOLD_MINE", 
@@ -10,8 +10,8 @@ enum MenuMapIconType {
 
 interface MenuMapPreviewIcon {
     iconType: MenuMapIconType,
-    x: number,
-    y: number,
+    x: integer,
+    y: integer,
     color: color
 }
 
