@@ -3,7 +3,6 @@ import { FogType, GameDataSet, GameDataVersion, PlayerType, Race, RaceCrest, Ran
 
 const InfoDefaults = {
   mapVersion: 1,
-  editorVersion: 0,
   gameVersion: {
     major: 3,
     minor: 0,

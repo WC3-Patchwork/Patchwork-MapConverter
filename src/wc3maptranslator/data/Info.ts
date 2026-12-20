@@ -3,7 +3,6 @@ import { Tileset } from './Terrain'
 
 interface Info {
   mapVersion: number
-  editorVersion: number
   gameVersion: {
     major: integer
     minor: integer

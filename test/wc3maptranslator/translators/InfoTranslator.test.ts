@@ -5,7 +5,6 @@ import { InfoTranslator } from "../../../src/wc3maptranslator/translators"
 
 const testData: Info = {
     mapVersion: 0,
-    editorVersion: 7000,
     gameVersion: {
         major: 3,
         minor: 0,
@@ -188,7 +187,7 @@ const testData: Info = {
     }]
 };
 
-const output = InfoTranslator.jsonToWar(testData, 39);
+const output = InfoTranslator.jsonToWar(testData, 39, 7000);
 const [readData, formatVersion, editorVersion] = InfoTranslator.warToJson(output);
 
 describe('Info data translation', () => {
@@ -196,7 +195,7 @@ describe('Info data translation', () => {
         expect(formatVersion).to.equal(39)
     })
     it('Format subversions match', () => {
-        expect(editorVersion).to.equal(testData.editorVersion)
+        expect(editorVersion).to.equal(7000)
     })
     it('Info IO matches', () => {
         expect(readData).to.deep.equal(testData)

@@ -23,7 +23,7 @@ function playerListToPlayerBitmap(playerList: PlayerList): integer {
   return playerList.map(it => 1 << it).reduce((acc, it) => acc | it, 0)
 }
 
-export function jsonToWar(infoJson: Info, formatVersion: number): Buffer {
+export function jsonToWar(infoJson: Info, formatVersion: number, editorVersion: number): Buffer {
   if (formatVersion < 0 || formatVersion > 39) {
     throw new Error(`Unknown map info format version=${formatVersion}, expected value from range [0, 39]`)
   }
@@ -32,7 +32,7 @@ export function jsonToWar(infoJson: Info, formatVersion: number): Buffer {
   output.addInt(formatVersion)
   if (formatVersion >= 16) {
     output.addInt(infoJson.mapVersion ?? InfoDefaults.mapVersion)
-    output.addInt(infoJson.editorVersion ?? InfoDefaults.editorVersion)
+    output.addInt(editorVersion)
   }
 
   if (formatVersion >= 27) {
@@ -492,7 +492,7 @@ export function warToJson(buffer: Buffer): [Info, integer, integer] {
     log.info(`Editor version is ${editorVersion}.`)
   } else {
     mapVersion = InfoDefaults.mapVersion
-    editorVersion = InfoDefaults.editorVersion
+    editorVersion = 4448 //technically some version prior to this, but we don't have info past game version 1.0.0
   }
 
   let gameVersionMajor: integer
@@ -945,7 +945,22 @@ export function warToJson(buffer: Buffer): [Info, integer, integer] {
     const playerSlotId = input.readInt()
     const playerType = input.readInt()
     const playerRace = input.readInt()
-    const playerCrest = input.readInt()
+    let raceCrest: RaceCrest
+    if (formatVersion >= 37) {
+      raceCrest = ((crest: integer) => {
+        switch (crest) {
+          case 64: return RaceCrest.SELECTED_RACE
+          case 1: return RaceCrest.HUMAN
+          case 2: return RaceCrest.ORC
+          case 8: return RaceCrest.UNDEAD
+          case 4: return RaceCrest.NIGHT_ELF
+          case 128: return RaceCrest.FORSAKEN
+          default: return PlayerDefaults.raceCrest
+        }
+      })(input.readInt())
+    } else {
+      raceCrest = PlayerDefaults.raceCrest
+    }
     const playerFlags = input.readInt()
     const playerName = input.readString()
     const playerStartX = input.readFloat()
@@ -992,17 +1007,7 @@ export function warToJson(buffer: Buffer): [Info, integer, integer] {
           default: return PlayerDefaults.race
         }
       })(playerRace),
-      raceCrest: ((crest: integer) => {
-        switch (crest) {
-          case 64: return RaceCrest.SELECTED_RACE
-          case 1: return RaceCrest.HUMAN
-          case 2: return RaceCrest.ORC
-          case 8: return RaceCrest.UNDEAD
-          case 4: return RaceCrest.NIGHT_ELF
-          case 128: return RaceCrest.FORSAKEN
-          default: return PlayerDefaults.raceCrest
-        }
-      })(playerCrest),
+      raceCrest,
       name: playerName,
       startLocation: {
         x: playerStartX,
@@ -1162,7 +1167,6 @@ export function warToJson(buffer: Buffer): [Info, integer, integer] {
       patch: gameVersionPatch,
       build: gameVersionBuild
     },
-    editorVersion,
     scriptLanguage: ((scriptLanguage) => {
       switch (scriptLanguage) {
         case 0: return ScriptLanguage.JASS

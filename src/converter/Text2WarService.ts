@@ -321,7 +321,7 @@ export const Text2WarService = {
         }
       } else if (filename.endsWith(`.w3i${EnhancementManager.mapDataExtension}`)) {
         promises.push(processFile<Info>(file.path, translatedOutputFile,
-          async info => InfoTranslator.jsonToWar(info, profile.w3iFormatVersion)
+          async info => InfoTranslator.jsonToWar(info, profile.w3iFormatVersion, profile.editorVersion)
         ))
       } else if (filename.endsWith(`.imp${EnhancementManager.mapDataExtension}`)) {
         if (EnhancementManager.smartImport) {
