@@ -196,10 +196,14 @@ export const Text2WarService = {
           terrainResolve(terrain)
           mapDataPromises.push(processData(terrain, path.join(outputPath, 'war3map.w3e'),
             async terrain => TerrainTranslator.jsonToWar(terrain, profile.w3eFormatVersion)))
-          mapDataPromises.push(processData(shadowMap, path.join(outputPath, 'war3map.shd'),
-            async shadowMap => ShadowMapTranslator.jsonToWar(shadowMap, terrain.map.sizeX, terrain.map.sizeY)))
-          mapDataPromises.push(processData(pathingMap, path.join(outputPath, 'war3map.wpm'),
-            async pathingMap => PathingMapTranslator.jsonToWar(pathingMap, profile.wpmFormatVersion)))
+          if (shadowMap) {
+            mapDataPromises.push(processData(shadowMap, path.join(outputPath, 'war3map.shd'),
+              async shadowMap => ShadowMapTranslator.jsonToWar(shadowMap, terrain.map.sizeX, terrain.map.sizeY)))
+          }
+          if (pathingMap) {
+            mapDataPromises.push(processData(pathingMap, path.join(outputPath, 'war3map.wpm'),
+              async pathingMap => PathingMapTranslator.jsonToWar(pathingMap, profile.wpmFormatVersion)))
+          }
           mapDataPromises.push(processData({ doodads, specialDoodads }, path.join(outputPath, 'war3map.doo'),
             async ({ doodads, specialDoodads }) => DoodadsTranslator.jsonToWar({ doodads, specialDoodads }, profile.dooFormatVersion, profile.dooFormatSubversion, profile.specialDooFormatVersion, profile.editorVersion)))
           mapDataPromises.push(processData(units, path.join(outputPath, 'war3mapUnits.doo'),
@@ -373,7 +377,7 @@ export const Text2WarService = {
     await finalObjectDataPromise
     await Promise.all(promises)
 
-    if (EnhancementManager.clearOutputDirectory){
+    if (EnhancementManager.clearOutputDirectory) {
       await DeleteFilesAndFolders()
     }
   }

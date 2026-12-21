@@ -428,8 +428,8 @@ export const War2TextService = {
           return reject('Cannot chunkify if terrain is missing.')
         }
         const unitsVal = units.status === 'fulfilled' ? units.value : []
-        const shadowVal = shadow.status === 'fulfilled' ? shadow.value : []
-        const pathingVal = (pathing.status === 'fulfilled' ? pathing.value : []) as PathingMap
+        const shadowVal = shadow.status === 'fulfilled' ? shadow.value : undefined
+        const pathingVal = pathing.status === 'fulfilled' ? pathing.value : undefined
         const doodadsVal = doodads.status === 'fulfilled' ? doodads.value : ({ doodads: [], specialDoodads: [] } as DoodadsTranslatorOutput)
         const regionsVal = regions.status === 'fulfilled' ? regions.value : []
         const camerasVal = cameras.status === 'fulfilled' ? cameras.value : []
@@ -502,7 +502,7 @@ export const War2TextService = {
       log.info(`Profile generated at ${EnhancementManager.profileOutputPath}`)
     }
 
-    if (EnhancementManager.clearOutputDirectory){
+    if (EnhancementManager.clearOutputDirectory) {
       await DeleteFilesAndFolders()
     }
   }
