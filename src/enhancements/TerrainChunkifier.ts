@@ -195,45 +195,45 @@ const TerrainChunkifier = {
           const boundaryRow = ArrayStringifier.ConvertFromSingleDigitString(chunk.boundary[y] as string)
 
           const i = fromY + y
+          terrain.groundTexture[i] ??= []
+          terrain.groundVariation[i] ??= []
+          terrain.cliffTexture[i] ??= []
+          terrain.cliffVariation[i] ??= []
+          terrain.cliffLevel[i] ??= []
+          terrain.groundHeight[i] ??= []
+          terrain.waterHeight[i] ??= []
+          terrain.ramp[i] ??= []
+          terrain.blight[i] ??= []
+          terrain.water[i] ??= []
+          terrain.boundary[i] ??= []
           for (let x = 0; x <= chunk.sizeX; x++) {
-            const j = fromX + x
-            terrain.groundTexture[i] ??= [] as number[]
-            (terrain.groundTexture[i] as number[])[j] = groundTextureRow[x] as number
-            terrain.groundVariation[i] ??= [] as number[]
-            (terrain.groundVariation[i] as number[])[j] = groundVariationRow[x] as number
-            terrain.cliffTexture[i] ??= [] as number[]
-            (terrain.cliffTexture[i] as number[])[j] = cliffTextureRow[x] as number
-            terrain.cliffVariation[i] ??= [] as number[]
-            (terrain.cliffVariation[i] as number[])[j] = cliffVariationRow[x] as number
-            terrain.cliffLevel[i] ??= [] as number[]
-            (terrain.cliffLevel[i] as number[])[j] = cliffLevelRow[x] as number
-            terrain.groundHeight[i] ??= [] as number[]
-            (terrain.groundHeight[i] as number[])[j] = groundHeightRow[x] as number
-            terrain.waterHeight[i] ??= [] as number[]
-            (terrain.waterHeight[i] as number[])[j] = waterHeightRow[x] as number
-            terrain.ramp[i] ??= [] as boolean[]
-            (terrain.ramp[i] as boolean[])[j] = rampRow[x] as boolean
-            terrain.blight[i] ??= [] as boolean[]
-            (terrain.blight[i] as boolean[])[j] = blightRow[x] as boolean
-            terrain.water[i] ??= [] as boolean[]
-            (terrain.water[i] as boolean[])[j] = waterRow[x] as boolean
-            terrain.boundary[i] ??= [] as number[]
-            (terrain.boundary[i] as number[])[j] = boundaryRow[x] as number
+            const j = fromX + x;
+            (terrain.groundTexture[i] as number[])[j] = groundTextureRow[x] as number;
+            (terrain.groundVariation[i] as number[])[j] = groundVariationRow[x] as number;
+            (terrain.cliffTexture[i] as number[])[j] = cliffTextureRow[x] as number;
+            (terrain.cliffVariation[i] as number[])[j] = cliffVariationRow[x] as number;
+            (terrain.cliffLevel[i] as number[])[j] = cliffLevelRow[x] as number;
+            (terrain.groundHeight[i] as number[])[j] = groundHeightRow[x] as number;
+            (terrain.waterHeight[i] as number[])[j] = waterHeightRow[x] as number;
+            (terrain.ramp[i] as boolean[])[j] = rampRow[x] as boolean;
+            (terrain.blight[i] as boolean[])[j] = blightRow[x] as boolean;
+            (terrain.water[i] as boolean[])[j] = waterRow[x] as boolean;
+            (terrain.boundary[i] as number[])[j] = boundaryRow[x] as number;
           }
         }
 
         if (chunk.shadow) {
-          shadowMap = [];
+          shadowMap ??= [];
           for (let y = 0; y < 2 * chunk.sizeY; y++) {
-            const i = fromY + y
+            const i = 2 * fromY + y
 
             for (let index = 0; index < 2; index++) {
-              shadowMap[2 * i + index] = []
+              shadowMap[2 * i + index] ??= []
             }
 
             const [shadowRow1, shadowRow2] = ArrayStringifier.ConvertFromGeometricString(chunk.shadow[y] as string);
             for (let x = 0; x < 4 * chunk.sizeX; x++) {
-              const j = fromX + x;
+              const j = 4 * fromX + x;
               (shadowMap[2 * i] as boolean[])[j] = shadowRow1[x] as boolean;
               (shadowMap[2 * i + 1] as boolean[])[j] = shadowRow2[x] as boolean;
             }
@@ -241,9 +241,9 @@ const TerrainChunkifier = {
         }
 
         if (chunk.pathing) {
-          pathingMap = {
-            sizeX: 0,
-            sizeY: 0,
+          pathingMap ??= {
+            sizeX: 4 * terrain.map.sizeX,
+            sizeY: 4 * terrain.map.sizeY,
             walkable: [],
             flyable: [],
             buildable: [],
@@ -252,15 +252,15 @@ const TerrainChunkifier = {
             amphibious: []
           }
           for (let y = 0; y < 2 * chunk.sizeY; y++) {
-            const i = fromY + y
+            const i = 2 * fromY + y
 
             for (let index = 0; index < 2; index++) {
-              pathingMap.walkable[2 * i + index] = []
-              pathingMap.flyable[2 * i + index] = []
-              pathingMap.buildable[2 * i + index] = []
-              pathingMap.blight[2 * i + index] = []
-              pathingMap.floatable[2 * i + index] = []
-              pathingMap.amphibious[2 * i + index] = []
+              pathingMap.walkable[2 * i + index] ??= []
+              pathingMap.flyable[2 * i + index] ??= []
+              pathingMap.buildable[2 * i + index] ??= []
+              pathingMap.blight[2 * i + index] ??= []
+              pathingMap.floatable[2 * i + index] ??= []
+              pathingMap.amphibious[2 * i + index] ??= []
             }
 
             const [walkable1, walkable2] = ArrayStringifier.ConvertFromGeometricString(chunk.pathing.walkable[y] as string)
@@ -271,7 +271,7 @@ const TerrainChunkifier = {
             const [amphibious1, amphibious2] = ArrayStringifier.ConvertFromGeometricString(chunk.pathing.amphibious[y] as string)
 
             for (let x = 0; x < 4 * chunk.sizeX; x++) {
-              const j = fromX + x;
+              const j = 4 * fromX + x;
 
               (pathingMap.walkable[2 * i] as boolean[])[j] = walkable1[x] as boolean;
               (pathingMap.walkable[2 * i + 1] as boolean[])[j] = walkable2[x] as boolean;
@@ -344,13 +344,6 @@ const TerrainChunkifier = {
       const blight: string[] = []
       const water: string[] = []
       const boundary: string[] = []
-      const shadow: string[] = []
-      const walkable: string[] = []
-      const flyable: string[] = []
-      const buildable: string[] = []
-      const blightpath: string[] = []
-      const floatable: string[] = []
-      const amphibious: string[] = []
 
       for (let i = startY; i <= endY; i++, row++) {
         let index = 0
@@ -392,13 +385,14 @@ const TerrainChunkifier = {
         boundary[row] = ArrayStringifier.ConvertToSingleDigitString(boundaryRow)
       }
 
+      const shadow: string[] = []
       if (shadowMap) {
         row = 0
         const shadowRow: boolean[][] = []
-        for (let i = startY; i < 4 * endY; i++, row++) {
+        for (let i = 4 * startY; i < 4 * endY; i++, row++) {
           let index = 0
           shadowRow[row] = []
-          for (let j = startX; j < 4 * endX; j++, index++) {
+          for (let j = 4 * startX; j < 4 * endX; j++, index++) {
             (shadowRow[row] as boolean[])[index] = ((shadowMap[i] as boolean[])[j]) as boolean
           }
         }
@@ -408,6 +402,12 @@ const TerrainChunkifier = {
         }
       }
 
+      const walkable: string[] = []
+      const flyable: string[] = []
+      const buildable: string[] = []
+      const blightpath: string[] = []
+      const floatable: string[] = []
+      const amphibious: string[] = []
       if (pathingMap) {
         row = 0
         const walkabilityRow: boolean[][] = []
@@ -416,7 +416,7 @@ const TerrainChunkifier = {
         const floatabilityRow: boolean[][] = []
         const blightPathingRow: boolean[][] = []
         const amphibiousRow: boolean[][] = []
-        for (let i = startY; i < 4 * endY; i++, row++) {
+        for (let i = 4 * startY; i < 4 * endY; i++, row++) {
           let index = 0
           walkabilityRow[row] = []
           flyabilityRow[row] = []
@@ -424,7 +424,7 @@ const TerrainChunkifier = {
           blightPathingRow[row] = []
           floatabilityRow[row] = []
           amphibiousRow[row] = []
-          for (let j = startX; j < 4 * endX; j++, index++) {
+          for (let j = 4 * startX; j < 4 * endX; j++, index++) {
             (walkabilityRow[row] as boolean[])[index] = ((pathingMap.walkable[i]) as boolean[])[j] as boolean
             (flyabilityRow[row] as boolean[])[index] = ((pathingMap.flyable[i]) as boolean[])[j] as boolean
             (buildabilityRow[row] as boolean[])[index] = ((pathingMap.buildable[i]) as boolean[])[j] as boolean
