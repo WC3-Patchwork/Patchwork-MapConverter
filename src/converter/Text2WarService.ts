@@ -32,6 +32,7 @@ import { ShadowMap } from '../translator/data/map/ShadowMap'
 import { PathingMap } from '../translator/data/map/PathingMap'
 import { MenuMapPreviewIcon } from '../translator/data/map/MenuMapPreview'
 
+import { CampaignInfo } from '../translator/data/campaign/CampaignInfo'
 const log = LoggerFactory.createLogger('Json2War')
 const MenuMapPreviewTranslator = extraTranslators.MenuMapPreviewTranslator;
 const ShadowMapTranslator = extraTranslators.ShadowMapTranslator;
@@ -292,6 +293,10 @@ export const Text2WarService = {
       } else if (filename.endsWith(`.mmp${EnhancementManager.mapDataExtension}`)) {
         promises.push(processFile<MenuMapPreviewIcon[]>(file.path, translatedOutputFile,
           async icons => MenuMapPreviewTranslator.jsonToWar(icons, profile.mmpFormatVersion)
+        ))
+      } else if (filename.endsWith(`.w3f${EnhancementManager.mapDataExtension}`)) {
+        promises.push(processFile<CampaignInfo>(file.path, translatedOutputFile,
+          campaignInfo => translators.CampaignInfoTranslator.jsonToWar(campaignInfo, profile.w3fFormatVersion!!)
         ))
       } else if (filename.endsWith(`.w3u${EnhancementManager.mapDataExtension}`)) {
         objectDataPromises.push(processObjectDataFile(file.path, translatedOutputFile, ObjectType.Units, profile.objectFormatVersion, EnhancementManager.mergeObjectSkinData))
