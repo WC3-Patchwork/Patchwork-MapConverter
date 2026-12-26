@@ -15,7 +15,6 @@ import { TriggerComposer } from '../enhancements/TriggerComposer'
 import { Camera, Info, MapLight, ObjectModificationTable, ObjectType, Region, Sound, Terrain, Unit, WidgetGroups, type Asset } from '../wc3maptranslator/data'
 import { AssetsTranslator, CamerasTranslator, DoodadsTranslator, InfoTranslator, MapLightTranslator, ObjectsTranslator, RegionsTranslator, SoundsTranslator, StringsTranslator, TerrainTranslator, UnitsTranslator, WidgetGroupTranslator } from '../wc3maptranslator/translators'
 import { FormatConverters } from './formats/FormatConverters'
-import { translators } from '../translator'
 import { type TriggerTranslatorOutput } from '../translator/TriggersTranslator'
 import { type TargetProfile } from './Profile'
 import TreeIterator from '../util/TreeIterator'
@@ -27,16 +26,20 @@ import { FormatConverter } from './formats/FormatConverter'
 import { integer } from '../wc3maptranslator/CommonInterfaces'
 import { ObjectDataMerger } from '../enhancements'
 import { DeleteFilesAndFolders, TrackOutputFiles } from '../util/PathRemover'
-import { translators as extraTranslators } from '../translator'
+import { translators } from '../translator'
 import { ShadowMap } from '../translator/data/map/ShadowMap'
 import { PathingMap } from '../translator/data/map/PathingMap'
 import { MenuMapPreviewIcon } from '../translator/data/map/MenuMapPreview'
-
 import { CampaignInfo } from '../translator/data/campaign/CampaignInfo'
+
+const TriggersTranslator = translators.TriggersTranslator
+const CustomScriptsTranslator = translators.CustomScriptsTranslator;
+const MenuMapPreviewTranslator = translators.MenuMapPreviewTranslator;
+const ShadowMapTranslator = translators.ShadowMapTranslator;
+const PathingMapTranslator = translators.PathingMapTranslator;
+const CampaignInfoTranslator = translators.CampaignInfoTranslator;
+
 const log = LoggerFactory.createLogger('Json2War')
-const MenuMapPreviewTranslator = extraTranslators.MenuMapPreviewTranslator;
-const ShadowMapTranslator = extraTranslators.ShadowMapTranslator;
-const PathingMapTranslator = extraTranslators.PathingMapTranslator
 
 async function parseFileNoAsyncContext<T>(input: string): Promise<T> {
   log.info('Parsing', input)
@@ -132,7 +135,7 @@ async function exportTriggers(triggersJson: MapHeader, output: string, profile: 
       scriptReferences: getAllContentForScriptFile(triggersJson) as ScriptContent[]
     }
 
-    const triggerBuffer = translators.TriggersTranslator.jsonToWar(triggerAndScript, profile.wtgFormatVersion, profile.wtgVariableFormatVersion, profile.wtgFormatSubversion)
+    const triggerBuffer = TriggersTranslator.jsonToWar(triggerAndScript, profile.wtgFormatVersion, profile.wtgVariableFormatVersion, profile.wtgFormatSubversion)
     tasks.push(WriteAndCreatePath(path.join(output, 'war3map.wtg'), triggerBuffer)
       .then(() => log.info('Finished exporting triggers.')))
 
@@ -148,7 +151,7 @@ async function exportTriggers(triggersJson: MapHeader, output: string, profile: 
       }
     }
 
-    const scriptBuffer = translators.CustomScriptsTranslator.jsonToWar(scriptArg, profile.wctFormatVersion, profile.wctFormatSubversion)
+    const scriptBuffer = CustomScriptsTranslator.jsonToWar(scriptArg, profile.wctFormatVersion, profile.wctFormatSubversion)
     tasks.push(WriteAndCreatePath(path.join(output, 'war3map.wct'), scriptBuffer)
       .then(() => log.info('Finished exporting custom scripts.')))
 
@@ -296,7 +299,7 @@ export const Text2WarService = {
         ))
       } else if (filename.endsWith(`.w3f${EnhancementManager.mapDataExtension}`)) {
         promises.push(processFile<CampaignInfo>(file.path, translatedOutputFile,
-          campaignInfo => translators.CampaignInfoTranslator.jsonToWar(campaignInfo, profile.w3fFormatVersion!!)
+          async campaignInfo => CampaignInfoTranslator.jsonToWar(campaignInfo, profile.w3fFormatVersion!!)
         ))
       } else if (filename.endsWith(`.w3u${EnhancementManager.mapDataExtension}`)) {
         objectDataPromises.push(processObjectDataFile(file.path, translatedOutputFile, ObjectType.Units, profile.objectFormatVersion, EnhancementManager.mergeObjectSkinData))

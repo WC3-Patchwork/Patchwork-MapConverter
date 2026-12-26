@@ -8,7 +8,6 @@ import { WriteAndCreatePath } from '../util/WriteAndCreatePath'
 import { FileBlacklist } from '../enhancements/FileBlacklist'
 import { type Asset, ObjectType, Terrain, Unit, Camera, Region } from '../wc3maptranslator/data'
 import { FormatConverters } from './formats/FormatConverters'
-import { MapHeader, translators } from '../translator'
 import { AssetsTranslator, CamerasTranslator, DoodadsTranslator, InfoTranslator, MapLightTranslator, ObjectsTranslator, RegionsTranslator, SoundsTranslator, StringsTranslator, TerrainTranslator, UnitsTranslator, WidgetGroupTranslator } from '../wc3maptranslator/translators'
 import { type integer } from '../wc3maptranslator/CommonInterfaces'
 import { type TargetProfile } from './Profile'
@@ -24,13 +23,16 @@ import { AsyncTaskContextWrapper } from '../logging/AsyncTaskContextWrapper'
 import { FormatConverter } from './formats/FormatConverter'
 import { WTStringResolver } from '../enhancements/WTStringResolver'
 import { DeleteFilesAndFolders, TrackOutputFiles } from '../util/PathRemover'
-import { translators as extraTranslators } from '../translator'
+import { translators, MapHeader } from '../translator'
 import { ShadowMap } from '../translator/data/map/ShadowMap'
 import { PathingMap } from '../translator/data/map/PathingMap'
 
-const MenuMapPreviewTranslator = extraTranslators.MenuMapPreviewTranslator;
-const PathingMapTranslator = extraTranslators.PathingMapTranslator;
-const ShadowMapTranslator = extraTranslators.ShadowMapTranslator;
+const TriggersTranslator = translators.TriggersTranslator
+const CustomScriptsTranslator = translators.CustomScriptsTranslator;
+const MenuMapPreviewTranslator = translators.MenuMapPreviewTranslator;
+const PathingMapTranslator = translators.PathingMapTranslator;
+const ShadowMapTranslator = translators.ShadowMapTranslator;
+const CampaignInfoTranslator = translators.CampaignInfoTranslator;
 
 const log = LoggerFactory.createLogger('War2Json')
 
@@ -274,7 +276,7 @@ export const War2TextService = {
         }))
       } else if (filename.endsWith('.w3f')) {
         promises.push(processFile(file.path, outputFile + EnhancementManager.mapDataExtension, async (buffer) => {
-          const [campaignInfo, formatVersion, editorVersion] = translators.CampaignInfoTranslator.warToJson(buffer)
+          const [campaignInfo, formatVersion, editorVersion] = CampaignInfoTranslator.warToJson(buffer)
           recordedProfile.w3fFormatVersion = formatVersion
           //recordedProfile.editorVersion = editorVersion
           return campaignInfo
@@ -312,7 +314,7 @@ export const War2TextService = {
       } else if (filename.endsWith('.wtg')) {
         foundTriggers = true
         promises.push(parseFile(file.path, async (buffer: Buffer) => {
-          const [triggers, formatVersion, variableFormatVersion, formatSubversion] = translators.TriggersTranslator.warToJson(buffer)
+          const [triggers, formatVersion, variableFormatVersion, formatSubversion] = TriggersTranslator.warToJson(buffer)
           recordedProfile.wtgFormatVersion = formatVersion
           recordedProfile.wtgVariableFormatVersion = variableFormatVersion
           recordedProfile.wtgFormatSubversion = formatSubversion
@@ -322,7 +324,7 @@ export const War2TextService = {
       } else if (filename.endsWith('.wct')) {
         foundCustomScripts = true
         promises.push(parseFile(file.path, async (buffer: Buffer) => {
-          const [output, formatVersion, formatSubversion] = translators.CustomScriptsTranslator.warToJson(buffer)
+          const [output, formatVersion, formatSubversion] = CustomScriptsTranslator.warToJson(buffer)
           recordedProfile.wctFormatVersion = formatVersion
           recordedProfile.wctFormatSubversion = formatSubversion
           customScriptFileResolve(output)
